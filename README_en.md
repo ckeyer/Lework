@@ -9,243 +9,139 @@
 
 # Lework
 
-Open-source, self-hostable, enterprise-grade AI work platform.
+All your machines' AI coding assistants, in one window — phone included.
 
-> **Current stage serves individual users only: a single-user, multi-node OpenCode control plane.**
+> **Current stage serves individual users: single-user, multi-node.**
 
 [![License](./docs/images/badges/license.svg)](./LICENSE)
 ![Go](./docs/images/badges/go.svg)
 ![Web](./docs/images/badges/web.svg)
 [![Website](./docs/images/badges/website.svg)](https://lework.ai/)
 
-**Contents** · [Current Stage](#current-stage) · [Enterprise Vision](#enterprise-vision) · [Understand in a Minute](#understand-in-a-minute) · [Core Capabilities](#core-capabilities) · [System Architecture](#system-architecture) · [Download](#download) · [Quick Start](#quick-start) · [Development Guide](#development-guide) · [Related Documents](#related-documents) · [Contributing](#contributing) · [Community & Support](#community--support) · [License](#license)
+**Contents** · [What is Lework](#what-is-lework) · [What you can do](#what-you-can-do) · [Download](#download) · [Quick Start](#quick-start) · [Troubleshooting](#troubleshooting) · [Documentation](#documentation) · [Contributing](#contributing) · [Community & Support](#community--support) · [License](#license)
 
 </div>
 
 ---
 
-## Current Stage
+## What is Lework
 
-Manage `lework agent` on multiple machines from a modern GUI; each agent manages its local OpenCode:
+Lework lets you manage OpenCode / Codex on several machines from one place:
 
-- One view for nodes, project directories, sessions, tool calls, and permission approvals;
-- Both the mobile app and the browser console cover daily work; mobile is first-class;
-- Accounts own nodes: sign in, then pair a node by QR code or short code;
-- Inspect diffs, browse files, and open a session-level terminal;
-- Agents connect outbound to the control plane; no inbound ports and no SSH;
-- Session and execution state come from the owning engine (OpenCode / Codex); Lework does not implement its own Agent Runtime.
+- Install `lework agent` on each machine; it starts and supervises the local coding assistant;
+- The mobile app and desktop app show every machine, project, and session, so you can send tasks, follow progress, and handle approvals from anywhere;
+- Machines open no inbound ports and need no SSH — the agent connects outbound.
 
-**Target users**: individual developers and researchers with two or more machines (laptop, workstation, server, DGX Spark).
+**Who it is for**: individual developers and researchers with two or more machines (laptop, workstation, server); people who want to follow a home machine's tasks from their phone; anyone tired of one terminal window per machine.
 
-- Available today: [Current limitations](docs/product/current-limitations.md)
-- Roadmap: [I0–I5](docs/product/roadmap.md)
-- Positioning: [Product overview](docs/product/overview.md)
+**What it is not**: Lework does not run AI itself, and it does not keep a second copy of session state. How a task runs, and what its messages and diffs look like, come from the owning engine.
 
-## Enterprise Vision
+## What you can do
 
-"Enterprise-grade" describes engineering quality, private deployment, and self-hostability. It belongs to the brand and marketing layer and **does not mean those services are available today**.
-
-Organizations, departments, RBAC, multi-tenancy, billing, and a built-in knowledge base are outside the current scope and are not advertised as shipped capabilities. The legacy enterprise product line was removed in 2026-12; see `CHANGELOG.md` for history.
-
-## Understand in a Minute
-
-```text
-Control plane (browser on your machine)
-  ├── Node A: lework agent → opencode serve
-  ├── Node B: lework agent → opencode serve
-  └── Node C (DGX Spark): lework agent → opencode serve
-
-Pick a node → pick a project directory → open or create a session → send a task
-  → watch messages / tools / approvals → inspect diff / files / terminal
-```
-
-One window for many machines, without one TUI per machine.
-
-## Core Capabilities
-
-| Capability | Description | Stage |
-|---|---|---|
-| Multi-node registration & heartbeat | Agents connect outbound over WSS; reconnect; no inbound ports | Shipped |
-| Accounts & node pairing | Email/password login; nodes join an account by QR code or short code | Shipped |
-| OpenCode / Codex supervision | Agent starts and supervises local engines, loopback only | Shipped |
-| Unified sessions | Create / resume / interrupt sessions by directory; messages, tools, approvals | Shipped |
-| Diff / files / terminal | Per-turn diff; file browse and download; session-level PTY | Shipped |
-| Mobile | Expo Android app: sessions, approvals, files, schedules, push | Shipped |
-| Projects, schedules & archive | Cross-node project grouping, scheduled runs, logical archive | Shipped |
-| Automatic cross-node scheduling | Pick the execution node automatically | I2 |
-| Git task context | Project on A, execute on B, return to A | I3 |
-| Config & Action control plane | Read, write, roll back plugins, MCP, models, Actions | I4 |
-
-## System Architecture
-
-```text
-Browser (Next.js) / Mobile (Expo)   frontend/apps/{control-plane,mobile}
-    │ HTTP + SSE + WebSocket
-    ▼
-Lework Control Plane (Go + PostgreSQL + NATS, `lework serve`)
-    │ WSS outbound
-    ▼
-lework agent (`lework agent`) ──► opencode serve / codex app-server (127.0.0.1)
-```
-
-- Control plane: node registry, event hub, browser API, agent gateway, PostgreSQL storage and NATS event fan-out;
-- Node side: `lework agent` handles registration, heartbeat, engine supervision, PTY, and local proxy (Git/config are I3/I4);
-- Source of truth: sessions, messages, diffs, approvals, and files all come from the owning engine.
-
-See [Architecture overview](docs/architecture/overview.md) and [As-built baseline](docs/architecture/as-built.md).
+| What you want | What Lework gives you |
+|---|---|
+| See all machines in one place | Machine list, online status, projects, recent sessions |
+| Send tasks anytime | Create sessions from mobile or desktop, pick a machine and project directory |
+| Stop watching the screen | Live messages, tool calls, permission approvals; approvals can push |
+| See what changed | Diff, file browsing and download, session-level terminal |
+| Run on a schedule | Scheduled tasks that fire automatically |
+| Work across machines | One project aggregated across checkouts on different machines |
 
 ## Download
 
-Prebuilt artifacts are published to COS. The current stable version is **v0.18.4**;
-the latest version number is always in
+The current stable version is **v0.18.7**. The latest version number is always in
 [LATEST.txt](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/LATEST.txt).
-To fetch another version, replace `0.18.4` in the URLs below.
+To fetch another version, replace `0.18.7` in the links below. All artifacts are also on
+[GitHub Releases](https://github.com/insmtx/lework/releases/latest).
 
-### Mobile
+### Desktop app
+
+| Platform | Installer |
+|---|---|
+| macOS (Apple silicon) | [Lework-0.18.7-mac-arm64.dmg](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/darwin/arm64/Lework-0.18.7-mac-arm64.dmg) |
+| macOS (Intel) | [Lework-0.18.7-mac-x64.dmg](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/darwin/x64/Lework-0.18.7-mac-x64.dmg) |
+| Windows x64 | [Lework-0.18.7-win-x64.exe](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/win32/x64/Lework-0.18.7-win-x64.exe) |
+| Linux x64 | [Lework-0.18.7-linux-amd64.deb](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/linux/x64/Lework-0.18.7-linux-amd64.deb) |
+
+### Mobile app (Android)
 
 COS does not serve `.apk` files directly, so the Android build is distributed as a
 zip; unzip it to install:
 
-- [lework-android-0.18.4.zip](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/android/lework-android-0.18.4.zip)
+- [lework-android-0.18.7.zip](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/android/lework-android-0.18.7.zip)
 
-### Server / node binaries
+### Server / node binary
 
-Single-file binaries containing both `lework serve` and `lework agent`, with the
-control plane UI embedded.
+A single-file program containing both `lework serve` (control plane) and `lework agent`
+(node), with the control plane UI embedded. Each managed machine needs one copy.
 
 | Platform | Archive |
 |---|---|
-| Linux amd64 | [lework-linux_amd64-0.18.4.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/server/lework-linux_amd64-0.18.4.tar.gz) |
-| Linux arm64 | [lework-linux_arm64-0.18.4.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/server/lework-linux_arm64-0.18.4.tar.gz) |
-| macOS arm64 | [lework-darwin_arm64-0.18.4.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/server/lework-darwin_arm64-0.18.4.tar.gz) |
-| macOS amd64 | [lework-darwin_amd64-0.18.4.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/server/lework-darwin_amd64-0.18.4.tar.gz) |
-| Windows amd64 | [lework-windows_amd64-0.18.4.zip](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/server/lework-windows_amd64-0.18.4.zip) |
+| Linux amd64 | [lework-linux_amd64-0.18.7.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/server/lework-linux_amd64-0.18.7.tar.gz) |
+| Linux arm64 | [lework-linux_arm64-0.18.7.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/server/lework-linux_arm64-0.18.7.tar.gz) |
+| macOS arm64 | [lework-darwin_arm64-0.18.7.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/server/lework-darwin_arm64-0.18.7.tar.gz) |
+| macOS amd64 | [lework-darwin_amd64-0.18.7.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/server/lework-darwin_amd64-0.18.7.tar.gz) |
+| Windows amd64 | [lework-windows_amd64-0.18.7.zip](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/server/lework-windows_amd64-0.18.7.zip) |
 
-Checksums: [0.18.4/SHA256SUMS.txt](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/SHA256SUMS.txt)
+Checksums: [0.18.7/SHA256SUMS.txt](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/SHA256SUMS.txt)
+
+> A macOS binary downloaded from the internet may be blocked on first run. Use
+> `xattr -d com.apple.quarantine ./lework`, or right-click and choose Open.
 
 ## Quick Start
 
-### Prerequisites
+First, install [OpenCode](https://opencode.ai/) (or Codex) on every machine you want to manage. Lework uses them to run tasks.
 
-- Go 1.25+
-- Node.js / pnpm (to build the control plane UI)
-- PostgreSQL and NATS with JetStream (use `make run` for the local dependency stack)
-- `opencode` installed on each target node
+### Option 1: Use the official control plane (recommended for first-time users)
 
-### Build
+No database or message queue to deploy. Install the clients and the agent, and you are ready.
 
-```bash
-git clone https://github.com/insmtx/lework.git
-cd Lework
-make build          # builds frontend/apps/control-plane and produces bundles/lework
-```
+1. **Install a client**: the Android app on your phone, or the desktop app on your computer.
+2. **Install the node binary**: download and unpack the server / node archive on each managed machine to get `lework`.
+3. **Start the agent**:
 
-Backend only:
+   ```bash
+   ./lework agent
+   ```
 
-```bash
-go build -o ./bundles/lework ./backend/cmd/lework/
-```
+   It connects to the official control plane automatically. On first start it prints a QR code and a 5-digit pairing code.
+4. **Pair the machine**: open the app or desktop client, sign up or sign in (control plane address: `http://le.ckeyer.com`), then scan the code or enter the pairing code to add the machine to your account.
+5. **Start using it**: in the client, pick a machine → pick a project directory → describe the task. Messages, tool calls, approvals, and diffs all come back to the client.
 
-Without generated frontend assets, `/` shows a build notice; the API still works.
+> If the logs scroll past the QR code, run `./lework agent claim` to print it again.
 
-### Start the control plane
+### Option 2: Self-host the control plane
 
-```bash
-./bundles/lework serve \
-  --listen 127.0.0.1:8787 \
-  --nats-url nats://127.0.0.1:4222 \
-  --database-url postgres://lework@127.0.0.1:5432/lework
-```
+For users who want their data on their own server. You need a machine that can run PostgreSQL and NATS with JetStream enabled.
 
-It binds to loopback by default. Open `http://127.0.0.1:8787/`.
-An empty database creates the default administrator `admin` / `admin123` on first
-start; change that password before exposing the service. Print the enrollment
-token with `./bundles/lework serve token`.
+1. **Prepare the dependencies**: PostgreSQL and NATS with JetStream; note their addresses.
+2. **Start the control plane**: unpack the server / node archive on the server, then run:
 
-### Start a node agent
+   ```bash
+   ./lework serve \
+     --listen 127.0.0.1:8787 \
+     --nats-url nats://127.0.0.1:4222 \
+     --database-url postgres://lework@127.0.0.1:5432/lework
+   ```
 
-A config file is optional. The agent connects to the production control plane at
-`ws://le.ckeyer.com/api/agent/connect` by default:
+3. **Sign in**: open `http://127.0.0.1:8787/` in a browser. An empty database creates the administrator `admin` / `admin123` on first start; change that password first.
+4. **Add other machines**: install the same program on each machine and start the agent pointing at your control plane:
 
-```bash
-./bundles/lework agent
-```
+   ```bash
+   ./lework agent --control-plane-url ws://127.0.0.1:8787/api/agent/connect
+   ```
 
-For a local control plane, point it explicitly:
+5. **Pair**: use the same QR code / pairing code flow as Option 1 to add the machine to your account.
 
-```bash
-./bundles/lework agent --control-plane-url ws://127.0.0.1:8787/api/agent/connect
-```
+Remote access, reverse proxy, autostart, and more configuration: [Control plane operations](docs/operations/control-plane.md).
 
-On first start, with no local credential, the agent prints a QR code and a 5-digit
-pairing code. Sign in on the web or mobile app and scan/enter the code; the node
-then belongs to that account. The credential is written next to the config as
-`node.credential` (`0600`); use `--credential-file` when that directory is not
-writable. `lework agent claim` reprints the pairing code if logs scrolled it away.
+## Troubleshooting
 
-Write a config only when you need a fixed node name or workspace roots
-(`/etc/lework/agent.yaml`, or point `lework agent --config` at a unified
-`lework.yaml`):
+- Install, startup, connection, or pairing failures: start with the [troubleshooting guide](docs/operations/troubleshooting.md);
+- Mobile pages, notifications, and updates: [Android app](docs/operations/mobile.md);
+- Still stuck: ask on [GitHub Issues](https://github.com/insmtx/lework/issues) with your OS, version, and logs.
 
-```yaml
-control_plane_url: ws://127.0.0.1:8787/api/agent/connect
-node_name: dev-box
-workspace_roots:
-  - /home/me/projects
-opencode:
-  binary: opencode
-  port: 4096
-  service_mode: shared
-```
-
-```bash
-./bundles/lework agent --config /etc/lework/agent.yaml
-```
-
-`workspace_roots` restricts where sessions can be created and files can be read. Project directories that already exist in this node's OpenCode are also accepted when the user picks one explicitly. Full protocol and troubleshooting: [Control plane operations](docs/operations/control-plane.md).
-
-## Development Guide
-
-### Repository Structure
-
-```text
-Lework/
-├── backend/
-│   ├── cmd/lework/              # serve / agent entrypoints
-│   ├── internal/controlplane/   # control plane: nodes, events, browser API, agent gateway, PostgreSQL
-│   ├── internal/agentd/         # node agent: registration, OpenCode/Codex supervision, PTY, WSS transport
-│   ├── internal/infra/mq/       # NATS publish/subscribe
-│   ├── pkg/messaging/           # inter-process protocol types and subjects
-│   └── config/                  # shared nats: / database: sections
-├── frontend/
-│   ├── apps/control-plane/      # browser control plane
-│   ├── apps/mobile/             # mobile app (first-class)
-│   └── packages/                # shared frontend packages
-├── deployments/                 # build (images), env (local dependency stack)
-├── docs/                        # product / architecture / design / frontend / operations
-├── Makefile / go.mod / AGENTS.md / CONTRIBUTING.md / LICENSE
-```
-
-### Common Commands
-
-```bash
-make build                       # build control-plane UI + lework binary
-make frontend-control-plane      # build the control-plane UI only
-go test ./...                    # default tests
-go test -p 1 ./...               # serial, same as CI
-go test ./backend/cmd/lework ./backend/internal/agentd/...
-go vet ./...
-```
-
-### Conventions & Notes
-
-- **Module path**: internal imports use `github.com/insmtx/lework/...`;
-- **No Agent Runtime in the control plane**: do not add a home-grown runtime, task state machine, or org/permission model;
-- **OpenCode is the only source of truth**: do not duplicate session / message / event state;
-- **No inbound ports on nodes**: every connection is outbound from the agent;
-- See [AGENTS.md](AGENTS.md) for the full engineering constraints.
-
-## Related Documents
+## Documentation
 
 | Document | Content |
 |---|---|
@@ -258,6 +154,7 @@ go vet ./...
 | [docs/operations/control-plane.md](docs/operations/control-plane.md) | Install, startup, browser protocol |
 | [docs/operations/mobile.md](docs/operations/mobile.md) | Mobile pages, login, pairing, push, updates |
 | [docs/operations/troubleshooting.md](docs/operations/troubleshooting.md) | Troubleshooting |
+| [docs/operations/release.md](docs/operations/release.md) | Releases and download artifact layout |
 | [docs/operations/project-structure.md](docs/operations/project-structure.md) | Repository structure index |
 | [docs/README.md](docs/README.md) | Documentation rules and index |
 | [docs/frontend/overview.md](docs/frontend/overview.md) | Control-plane frontend architecture |
@@ -268,13 +165,13 @@ go vet ./...
 We welcome all forms of contribution — Issues, documentation, code, and usage feedback.
 
 - **File an Issue**: report bugs or suggest features at [GitHub Issues](https://github.com/insmtx/lework/issues);
-- **Submit a PR**: Fork this repository → create a feature branch → commit your changes → open a Pull Request. Opening an Issue to discuss the design first is recommended;
-- **Development conventions**: before you start, read [AGENTS.md](AGENTS.md) at the repo root (repository structure, engineering and code conventions) and the [Development Guide](#development-guide) above.
+- **Submit a PR**: read [CONTRIBUTING.md](CONTRIBUTING.md) first, then fork, branch, and open a pull request;
+- **Development conventions**: before you start, read [AGENTS.md](AGENTS.md) at the repo root (repository structure, engineering and code conventions).
 
 ## Community & Support
 
 - Usage questions / bug reports: [GitHub Issues](https://github.com/insmtx/lework/issues)
-- Feature requests & discussions: same place, please tag them with `feature` / `discussion`
+- Feature requests & discussions: [GitHub Discussions](https://github.com/insmtx/lework/discussions)
 - Official website: [lework.ai](https://lework.ai/)
 
 ## License

@@ -9,235 +9,135 @@
 
 # Lework
 
-开源、可自托管、企业级品质的 AI 工作平台。
+把多台电脑上的 AI 编码助手，收进一个手机也能用的窗口。
 
-> **当前阶段只服务个人用户：单用户、多节点的 OpenCode 控制面。**
+> **当前阶段面向个人用户：单用户、多节点。**
 
 [![License](./docs/images/badges/license.svg)](./LICENSE)
 ![Go](./docs/images/badges/go.svg)
 ![Web](./docs/images/badges/web.svg)
 [![Website](./docs/images/badges/website.svg)](https://lework.ai/)
 
-**目录** · [当前阶段](#当前阶段) · [企业级愿景](#企业级愿景) · [一分钟理解](#一分钟理解) · [核心能力](#核心能力) · [系统架构](#系统架构) · [下载](#下载) · [快速开始](#快速开始) · [开发指南](#开发指南) · [相关文档](#相关文档) · [贡献指南](#贡献指南) · [社区与支持](#社区与支持) · [许可证](#许可证)
+**目录** · [Lework 是什么](#lework-是什么) · [能做什么](#能做什么) · [下载](#下载) · [快速开始](#快速开始) · [遇到问题](#遇到问题) · [相关文档](#相关文档) · [贡献指南](#贡献指南) · [社区与支持](#社区与支持) · [许可证](#许可证)
 
 </div>
 
 ---
 
-## 当前阶段
+## Lework 是什么
 
-用现代 GUI 管理多台机器上的 `lework agent`，由 agent 管理本机 OpenCode：
+Lework 让你在一个地方管理多台电脑上的 OpenCode / Codex：
 
-- 统一查看节点、项目目录、Session、工具调用与权限审批；
-- 手机 App 与浏览器控制台都能完成日常操作，移动端是一等公民；
-- 账号登录后，节点通过扫码或配对码归属到账号；
-- 查看 Diff、浏览文件、打开 Session 级终端；
-- 节点主动出站连接控制面，不暴露任何入站端口，也不需要 SSH；
-- 执行与会话状态以对应执行引擎（OpenCode / Codex）为准，Lework 不实现自己的 Agent Runtime。
+- 每台电脑装一个 `lework agent`，由它启动并照看本机的编码助手；
+- 手机 App 和电脑客户端都能看到所有电脑、项目和会话，随时派任务、看进度、处理审批；
+- 电脑不需要开放端口，也不需要 SSH，agent 会主动连出去。
 
-**目标用户**：拥有 2 台以上机器（笔记本、工作站、服务器、DGX Spark）的独立开发者 / 个人研究者。
+**适合谁**：有两台以上电脑（笔记本、工作站、服务器）的个人开发者或研究者；想在外面用手机跟进家里机器的任务；不想为每台机器各开一个终端窗口。
 
-- 今天可用：[当前能力边界](docs/product/current-limitations.md)
-- 路线图：[I0–I5](docs/product/roadmap.md)
-- 产品定位：[产品概览](docs/product/overview.md)
+**它不做什么**：Lework 不自己运行 AI，也不保存一份独立的会话状态。任务怎么执行、消息和 Diff 长什么样，都以对应的执行引擎为准。
 
-## 企业级愿景
+## 能做什么
 
-「企业级」描述的是工程质量、私有化与可自托管能力，它属于品牌与宣传层，**不代表当前已提供服务**。
-
-组织、部门、RBAC、多租户、计费、内置知识库不在当前阶段范围，也不作为现成能力宣传。旧企业版产品线已在 2026-12 移除，历史见 `CHANGELOG.md`。
-
-## 一分钟理解
-
-```text
-控制面（本机浏览器）
-  ├── 节点 A：lework agent → opencode serve
-  ├── 节点 B：lework agent → opencode serve
-  └── 节点 C（DGX Spark）：lework agent → opencode serve
-
-选节点 → 选项目目录 → 打开或新建 Session → 发任务
-  → 实时看消息 / 工具 / 审批 → 看 Diff / 文件 / 终端
-```
-
-一个窗口管理多台机器，不需要为每台机器开一个 TUI。
-
-## 核心能力
-
-| 能力 | 说明 | 阶段 |
-|---|---|---|
-| 多节点注册与心跳 | agent 主动出站 WSS；断线重连；节点无入站端口 | 已实现 |
-| 账号与节点配对 | 邮箱密码登录；节点出码后由账号确认归属 | 已实现 |
-| OpenCode / Codex 进程管理 | agent 启动并监控本机执行引擎，只绑定回环 | 已实现 |
-| 统一 Session | 按目录创建 / 继续 / 中断 Session，查看消息、工具、审批 | 已实现 |
-| Diff / 文件 / 终端 | 按本轮消息读 diff；目录内文件浏览与下载；Session 级 PTY | 已实现 |
-| 移动端 | Expo Android App：会话、审批、文件、计划任务与推送 | 已实现 |
-| 项目、计划与归档 | 跨节点项目聚合、定时执行、逻辑归档 | 已实现 |
-| 自动跨节点调度 | 按规则自动选择执行节点 | I2 |
-| Git 任务上下文 | A 项目、B 执行、结果回 A | I3 |
-| 配置与 Action 控制面 | 插件、MCP、模型、Action 的读取、写入、回滚 | I4 |
-
-## 系统架构
-
-```text
-Browser (Next.js) / Mobile (Expo)   frontend/apps/{control-plane,mobile}
-    │ HTTP + SSE + WebSocket
-    ▼
-Lework Control Plane (Go + PostgreSQL + NATS, `lework serve`)
-    │ WSS outbound
-    ▼
-lework agent (`lework agent`) ──► opencode serve / codex app-server (127.0.0.1)
-```
-
-- 控制面：节点注册表、事件中心、浏览器 API、agent 网关、PostgreSQL 存储与 NATS 事件扇出；
-- 节点侧：`lework agent` 负责注册、心跳、执行引擎监管、PTY 与本地代理（Git/配置能力见 I3/I4）；
-- 数据真相：Session、消息、diff、权限、文件均以对应执行引擎为准。
-
-详见 [架构概览](docs/architecture/overview.md) 与 [当前实现基线](docs/architecture/as-built.md)。
+| 你想要的 | Lework 提供 |
+|---|---|
+| 一个地方看所有电脑 | 电脑列表、在线状态、项目与最近会话 |
+| 随时派任务 | 在手机或电脑客户端新建会话，选电脑和项目目录 |
+| 不用一直盯着 | 实时消息、工具调用、权限审批，审批可推送 |
+| 看改了什么 | Diff、文件浏览与下载、会话内终端 |
+| 按计划执行 | 定时任务，到点自动运行 |
+| 跨机器整理 | 同一项目聚合到不同电脑上的检出目录 |
 
 ## 下载
 
-预构建产物发布在 COS，当前稳定版为 **v0.18.4**（最新版本号以
-[LATEST.txt](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/LATEST.txt) 为准）。
-换版本时把链接路径里的 `0.18.4` 替换成目标版本即可。
+当前稳定版为 **v0.18.7**，最新版本号以
+[LATEST.txt](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/LATEST.txt) 为准。
+换版本时把链接里的 `0.18.7` 替换成目标版本即可；也可以从
+[GitHub Releases](https://github.com/insmtx/lework/releases/latest) 下载全部产物。
 
-### 移动端
+### 电脑客户端
 
-COS 不提供 `.apk` 直接下载，Android 安装包以 zip 分发，解压后安装：
+| 平台 | 安装包 |
+|---|---|
+| macOS（Apple 芯片） | [Lework-0.18.7-mac-arm64.dmg](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/darwin/arm64/Lework-0.18.7-mac-arm64.dmg) |
+| macOS（Intel） | [Lework-0.18.7-mac-x64.dmg](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/darwin/x64/Lework-0.18.7-mac-x64.dmg) |
+| Windows x64 | [Lework-0.18.7-win-x64.exe](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/win32/x64/Lework-0.18.7-win-x64.exe) |
+| Linux x64 | [Lework-0.18.7-linux-amd64.deb](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/linux/x64/Lework-0.18.7-linux-amd64.deb) |
 
-- [lework-android-0.18.4.zip](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/android/lework-android-0.18.4.zip)
+### 手机客户端（Android）
 
-### 服务端 / 节点二进制
+COS 不直接提供 `.apk`，Android 安装包以 zip 分发，解压后安装：
 
-单文件二进制，同时包含 `lework serve` 与 `lework agent`，控制面界面已内嵌。
+- [lework-android-0.18.7.zip](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/android/lework-android-0.18.7.zip)
+
+### 服务端 / 节点程序
+
+单文件程序，同时包含 `lework serve`（控制面）和 `lework agent`（节点），控制面界面已内嵌。
+每台要管理的电脑都需要一份。
 
 | 平台 | 包 |
 |---|---|
-| Linux amd64 | [lework-linux_amd64-0.18.4.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/server/lework-linux_amd64-0.18.4.tar.gz) |
-| Linux arm64 | [lework-linux_arm64-0.18.4.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/server/lework-linux_arm64-0.18.4.tar.gz) |
-| macOS arm64 | [lework-darwin_arm64-0.18.4.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/server/lework-darwin_arm64-0.18.4.tar.gz) |
-| macOS amd64 | [lework-darwin_amd64-0.18.4.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/server/lework-darwin_amd64-0.18.4.tar.gz) |
-| Windows amd64 | [lework-windows_amd64-0.18.4.zip](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/server/lework-windows_amd64-0.18.4.zip) |
+| Linux amd64 | [lework-linux_amd64-0.18.7.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/server/lework-linux_amd64-0.18.7.tar.gz) |
+| Linux arm64 | [lework-linux_arm64-0.18.7.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/server/lework-linux_arm64-0.18.7.tar.gz) |
+| macOS arm64 | [lework-darwin_arm64-0.18.7.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/server/lework-darwin_arm64-0.18.7.tar.gz) |
+| macOS amd64 | [lework-darwin_amd64-0.18.7.tar.gz](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/server/lework-darwin_amd64-0.18.7.tar.gz) |
+| Windows amd64 | [lework-windows_amd64-0.18.7.zip](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/server/lework-windows_amd64-0.18.7.zip) |
 
-校验和：[0.18.4/SHA256SUMS.txt](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.4/SHA256SUMS.txt)
+校验和：[0.18.7/SHA256SUMS.txt](https://leros-1395325824.cos.ap-beijing.myqcloud.com/application/0.18.7/SHA256SUMS.txt)
+
+> macOS 从网上下载的二进制首次运行可能被拦截，可执行 `xattr -d com.apple.quarantine ./lework`，或右键选择打开。
 
 ## 快速开始
 
-### 环境要求
+开始前，请先在每台要管理的电脑上安装好 [OpenCode](https://opencode.ai/)（或 Codex）。Lework 通过它们执行任务。
 
-- Go 1.25+
-- Node.js / pnpm（构建控制面界面）
-- PostgreSQL 与启用 JetStream 的 NATS（可用 `make run` 起本地依赖栈）
-- 目标节点已安装 `opencode`
+### 方式一：使用官方控制面（推荐第一次使用）
 
-### 构建
+不需要自己部署数据库和消息队列，装好客户端和 agent 就能用。
 
-```bash
-git clone https://github.com/insmtx/lework.git
-cd Lework
-make build          # 构建 frontend/apps/control-plane 并生成 bundles/lework
-```
+1. **安装客户端**：手机装 Android 包，或电脑装桌面端。
+2. **安装节点程序**：在每台要管理的电脑上下载并解压「服务端 / 节点程序」，得到 `lework`。
+3. **启动 agent**：
 
-只构建后端：
+   ```bash
+   ./lework agent
+   ```
 
-```bash
-go build -o ./bundles/lework ./backend/cmd/lework/
-```
+   它会自动连接官方控制面。第一次启动会打印二维码和 5 位配对码。
+4. **配对电脑**：打开 App 或桌面端，注册/登录账号（控制面地址填 `http://le.ckeyer.com`），扫码或输入配对码，把这台电脑加入账号。
+5. **开始使用**：在客户端里选电脑 → 选项目目录 → 描述任务。消息、工具调用、审批和 Diff 都会回到客户端里。
 
-未生成前端静态资源时，浏览器访问 `/` 会看到构建提示页，API 仍可用。
+> 二维码被日志刷掉时，运行 `./lework agent claim` 会重新打印。
 
-### 启动控制面
+### 方式二：自己部署控制面
 
-```bash
-./bundles/lework serve \
-  --listen 127.0.0.1:8787 \
-  --nats-url nats://127.0.0.1:4222 \
-  --database-url postgres://lework@127.0.0.1:5432/lework
-```
+适合想把数据放在自己服务器上的用户。需要一台能运行 PostgreSQL 和 NATS（启用 JetStream）的机器。
 
-默认只绑定回环地址。浏览器打开 `http://127.0.0.1:8787/`。
-空库首次启动会创建管理员 `admin` / `admin123`，对外提供服务前先改密码。
-注册令牌用 `./bundles/lework serve token` 查看。
+1. **准备依赖**：PostgreSQL 与启用 JetStream 的 NATS，记下连接地址。
+2. **启动控制面**：在服务器上解压「服务端 / 节点程序」后运行：
 
-### 启动节点 Agent
+   ```bash
+   ./lework serve \
+     --listen 127.0.0.1:8787 \
+     --nats-url nats://127.0.0.1:4222 \
+     --database-url postgres://lework@127.0.0.1:5432/lework
+   ```
 
-节点 agent 不强制要求配置文件，默认连接生产控制面
-`ws://le.ckeyer.com/api/agent/connect`：
+3. **登录**：浏览器打开 `http://127.0.0.1:8787/`。空库首次启动会创建管理员 `admin` / `admin123`，请先修改密码。
+4. **接入其他电脑**：在其他电脑上安装同一份程序并启动 agent，指向你的控制面：
 
-```bash
-./bundles/lework agent
-```
+   ```bash
+   ./lework agent --control-plane-url ws://127.0.0.1:8787/api/agent/connect
+   ```
 
-本机自建控制面时显式指定地址：
+5. **配对**：用和方式一相同的扫码/配对码流程，把电脑加入账号。
 
-```bash
-./bundles/lework agent --control-plane-url ws://127.0.0.1:8787/api/agent/connect
-```
+远程访问、反向代理、开机自启和更多配置见 [控制面运维](docs/operations/control-plane.md)。
 
-首次启动且本地没有凭证时，agent 会打印二维码与 5 位配对码；登录浏览器或手机后
-扫码/输码，节点就归属到当前账号。凭证写在配置目录旁的 `node.credential`
-（`0600`），默认目录不可写时用 `--credential-file` 指定可写位置；二维码被日志
-刷走时用 `lework agent claim` 重印。
+## 遇到问题
 
-需要固定节点名或工作目录时再写配置（`/etc/lework/agent.yaml`，也可以直接用
-`lework agent --config` 指向统一的 `lework.yaml`）：
-
-```yaml
-control_plane_url: ws://127.0.0.1:8787/api/agent/connect
-node_name: dev-box
-workspace_roots:
-  - /home/me/projects
-opencode:
-  binary: opencode
-  port: 4096
-  service_mode: shared
-```
-
-```bash
-./bundles/lework agent --config /etc/lework/agent.yaml
-```
-
-`workspace_roots` 限制可创建 Session 和读取文件的目录；该节点 OpenCode 里已存在的项目目录也允许（用户可在客户端显式选择）。完整协议与排障见 [控制面运维](docs/operations/control-plane.md)。
-
-## 开发指南
-
-### 仓库结构
-
-```text
-Lework/
-├── backend/
-│   ├── cmd/lework/              # serve / agent 等进程入口
-│   ├── internal/controlplane/   # 控制面：节点、事件、浏览器 API、agent 网关、PostgreSQL
-│   ├── internal/agentd/         # 节点 agent：注册、OpenCode/Codex 监管、PTY、WSS 传输
-│   ├── internal/infra/mq/       # NATS 发布/订阅
-│   ├── pkg/messaging/           # 进程间协议类型与主题
-│   └── config/                  # nats: / database: 两段共享配置
-├── frontend/
-│   ├── apps/control-plane/      # 浏览器控制面
-│   ├── apps/mobile/             # 移动端（一等公民）
-│   └── packages/                # 共享前端包
-├── deployments/                 # build（镜像）、env（本地依赖栈）
-├── docs/                        # product / architecture / design / frontend / operations
-├── Makefile / go.mod / AGENTS.md / CONTRIBUTING.md / LICENSE
-```
-
-### 常用命令
-
-```bash
-make build                       # 构建控制面前端 + lework 二进制
-make frontend-control-plane      # 只构建控制面静态界面
-go test ./...                    # 默认测试
-go test -p 1 ./...               # 与 CI 一致的串行测试
-go test ./backend/cmd/lework ./backend/internal/agentd/...
-go vet ./...
-```
-
-### 约定与注意
-
-- **模块路径**：内部 import 使用 `github.com/insmtx/lework/...`；
-- **控制面不实现 Agent Runtime**：不要为控制面新增自建 runtime、任务状态机或组织权限模型；
-- **OpenCode 是唯一真相源**：不要复制 session / message / event 状态；
-- **节点无入站端口**：所有连接由 agent 主动出站；
-- 更完整的工程约束见根目录 [AGENTS.md](AGENTS.md)。
+- 安装、启动、连接、配对失败：先看 [排障文档](docs/operations/troubleshooting.md)；
+- 手机端页面、通知与升级：[Android 手机端](docs/operations/mobile.md)；
+- 仍无法解决：到 [GitHub Issues](https://github.com/insmtx/lework/issues) 提问，附上系统、版本和日志。
 
 ## 相关文档
 
@@ -252,6 +152,7 @@ go vet ./...
 | [docs/operations/control-plane.md](docs/operations/control-plane.md) | 安装、启动、浏览器协议 |
 | [docs/operations/mobile.md](docs/operations/mobile.md) | 移动端页面、登录、配对、推送与升级 |
 | [docs/operations/troubleshooting.md](docs/operations/troubleshooting.md) | 排障 |
+| [docs/operations/release.md](docs/operations/release.md) | 发版与下载产物布局 |
 | [docs/operations/project-structure.md](docs/operations/project-structure.md) | 仓库结构索引 |
 | [docs/README.md](docs/README.md) | 文档规范与索引 |
 | [docs/frontend/overview.md](docs/frontend/overview.md) | 控制面前端架构 |
@@ -262,13 +163,13 @@ go vet ./...
 我们欢迎各种形式的贡献——Issue、文档、代码、使用反馈。
 
 - **提 Issue**：前往 [GitHub Issues](https://github.com/insmtx/lework/issues) 报告缺陷或提出功能建议；
-- **提 PR**：Fork 本仓库 → 创建功能分支 → 提交变更 → 发起 Pull Request。建议先开 Issue 讨论设计；
-- **开发约定**：动手前请阅读根目录 [AGENTS.md](AGENTS.md)（仓库结构、工程与代码规范）与上方[开发指南](#开发指南)。
+- **提 PR**：先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，按其中的流程 Fork、建分支、提交变更；
+- **开发约定**：动手前请阅读根目录 [AGENTS.md](AGENTS.md)（仓库结构、工程与代码规范）。
 
 ## 社区与支持
 
 - 使用问题 / 缺陷报告：[GitHub Issues](https://github.com/insmtx/lework/issues)
-- 功能需求与讨论：同上，请带 `feature` / `discussion` 标签发起
+- 功能需求与讨论：[GitHub Discussions](https://github.com/insmtx/lework/discussions)
 - 产品官网：[lework.ai](https://lework.ai/)
 
 ## 许可证
